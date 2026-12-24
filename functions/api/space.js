@@ -22,6 +22,20 @@ export async function onRequest({ request, env }) {
       "CREATE TABLE IF NOT EXISTS shares(token TEXT PRIMARY KEY, body TEXT, expires INTEGER)",
     )
     .run();
+  if (query.has("icons")) {
+    if (!admin || request.method !== "GET") return reply({}, 401);
+    await db
+      .prepare(
+        "CREATE TABLE IF NOT EXISTS site_icons(origin TEXT PRIMARY KEY, png TEXT NOT NULL)",
+      )
+      .run();
+    const { results } = await db
+      .prepare("SELECT origin, png FROM site_icons")
+      .all();
+    return reply(
+      Object.fromEntries(results.map(({ origin, png }) => [origin, png])),
+    );
+  }
   if (query.has("t") && request.method === "GET") {
     const r = await db
       .prepare("SELECT body FROM shares WHERE token=? AND expires>?")

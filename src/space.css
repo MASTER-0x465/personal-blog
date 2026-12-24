@@ -507,3 +507,63 @@ dialog {
     font-size: 14px;
   }
 }
+body.wide-nav {
+  width: min(1740px, 95%);
+}
+#page > article.navigator {
+  max-width: none;
+}
+.siteGrid {
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(195px, 100%), 1fr));
+}
+.siteCard > a:first-child {
+  padding: 12px 0 12px 10px;
+  gap: 8px;
+}
+.siteCard strong {
+  font-size: 14px;
+}
+.siteCard b {
+  position: relative;
+}
+.siteCard b img {
+  position: absolute;
+  inset: 5px;
+  opacity: 0;
+  object-fit: contain;
+}
+.siteCard b.loaded {
+  background: white;
+  color: transparent;
+}
+.siteCard b.loaded img {
+  opacity: 1;
+}
+.siteCard .manage {
+  padding: 14px 8px;
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .siteGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .siteCard {
+    position: relative;
+  }
+  .siteCard > a:first-child {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 10px;
+  }
+  .siteCard div {
+    width: 100%;
+  }
+  .siteCard .manage {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 12px;
+  }
+}

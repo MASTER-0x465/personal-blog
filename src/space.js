@@ -270,6 +270,7 @@ async function sync() {
     status = key ? "已登录云端" : "云端可用，登录后可发布";
   } catch (e) {
     status = e.message;
+    iconRequest = undefined;
     key = "";
     cloud = [];
   }
@@ -351,6 +352,7 @@ function listing(desk) {
 }
 async function toggleLogin() {
   if (key) {
+    iconRequest = undefined;
     key = "";
     cloud = [];
     render();
@@ -520,6 +522,36 @@ function siteAddress(value) {
   }
 }
 
+let iconRequest;
+function showSiteIcons(container) {
+  const cards = container.querySelectorAll(".siteCard a[target] > b");
+  iconRequest ??= api(undefined, "GET", "?icons").catch(() => ({}));
+  iconRequest.then((cache) => {
+    for (const badge of cards) {
+      if (!badge.isConnected) continue;
+      const url = new URL(badge.parentElement.href);
+      const png = cache[url.origin];
+      const host = url.hostname;
+      if (
+        !png &&
+        (url.protocol !== "https:" ||
+          !host.includes(".") ||
+          /(^[0-9.]+$|\.(local|internal|localhost|lan|home|test)$)/i.test(host))
+      )
+        continue;
+      const image = new Image(24, 24);
+      image.alt = "";
+      image.referrerPolicy = "no-referrer";
+      image.onload = () => badge.classList.add("loaded");
+      image.onerror = () => image.remove();
+      badge.append(image);
+      image.src = png
+        ? "data:image/png;base64," + png
+        : url.origin + "/favicon.ico";
+    }
+  });
+}
+
 function navigation(category = "全部", query = "") {
   const sites = [...cloud, ...local].filter((x) => x.kind === "书签");
   const group = (x) => x.tags.trim() || "未分类";
@@ -562,6 +594,7 @@ function navigation(category = "全部", query = "") {
               .join("")}</div>`,
         )
         .join("") || "<p>没有匹配的网站。可以添加网站或切换分类。</p>";
+    showSiteIcons($("#sites"));
   }
   $("#categories").onclick = (e) => {
     if (e.target.dataset.group === undefined) return;
@@ -625,6 +658,7 @@ function render() {
   document
     .querySelectorAll("nav a")
     .forEach((a) => a.classList.toggle("active", a.hash === "#" + route));
+  document.body.classList.toggle("wide-nav", route === "links" && !!key);
   $("#home").hidden = route !== "home";
   page.hidden = route === "home";
   page.replaceChildren();
