@@ -347,26 +347,27 @@ function listing(desk) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   };
-  $("#login").onclick = async () => {
-    if (key) {
-      key = "";
-      cloud = [];
-      render();
-      await sync();
-      render();
-      return;
-    }
-    popup(
-      '<h2>工作台密钥</h2><form><input type="password" required autocomplete="current-password"><button>登录</button></form>',
-    );
-    $("#popup form").onsubmit = async (e) => {
-      e.preventDefault();
-      key = $("#popup input").value;
-      dialog.close();
-      $("#popup").replaceChildren();
-      await sync();
-      render();
-    };
+  $("#login").onclick = toggleLogin;
+}
+async function toggleLogin() {
+  if (key) {
+    key = "";
+    cloud = [];
+    render();
+    await sync();
+    render();
+    return;
+  }
+  popup(
+    '<h2>工作台密钥</h2><form><input type="password" required autocomplete="current-password"><button>登录</button></form>',
+  );
+  $("#popup form").onsubmit = async (e) => {
+    e.preventDefault();
+    key = $("#popup input").value;
+    dialog.close();
+    $("#popup").replaceChildren();
+    await sync();
+    render();
   };
 }
 
@@ -506,6 +507,117 @@ function read(x) {
       }
     };
 }
+function siteAddress(value) {
+  try {
+    const url = new URL(value.trim());
+    return ["http:", "https:"].includes(url.protocol) &&
+      !url.username &&
+      !url.password
+      ? url
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function navigation(category = "全部", query = "") {
+  const sites = [...cloud, ...local].filter((x) => x.kind === "书签");
+  const group = (x) => x.tags.trim() || "未分类";
+  const groups = [...new Set(sites.map(group))].sort((a, b) =>
+    a.localeCompare(b, "zh-CN"),
+  );
+  if (!groups.includes(category)) category = "全部";
+  page.innerHTML = `<article class="navigator"><h2>私人导航 <a href="#desk">工作台 ↗</a></h2>
+  <div class="row"><input type="search" id="findSite" placeholder="搜索名称、域名或分类" aria-label="搜索网站"><button class="primary" id="addSite">＋ 添加网站</button></div>
+  <div class="row" id="categories"></div><div id="sites"></div></article>`;
+  const input = $("#findSite");
+  input.value = query;
+  function draw() {
+    const q = input.value.trim().toLowerCase();
+    const matches = sites.filter((x) =>
+      [x.title, x.body, group(x)].join(" ").toLowerCase().includes(q),
+    );
+    const grouped = groups.map((g) => [
+      g,
+      matches.filter((x) => group(x) === g),
+    ]);
+    $("#categories").innerHTML = [["全部", matches], ...grouped]
+      .map(
+        ([g, xs], i) =>
+          `<button class="${category === g ? "chosen" : ""}" data-group="${i}">${esc(g)} · ${xs.length}</button>`,
+      )
+      .join("");
+    $("#sites").innerHTML =
+      grouped
+        .filter(
+          ([g, xs]) => xs.length && (category === "全部" || category === g),
+        )
+        .map(
+          ([g, xs]) =>
+            `<h3>${esc(g)}</h3><div class="siteGrid">${xs
+              .map((x) => {
+                const u = siteAddress(x.body);
+                return `<div class="siteCard"><a ${u ? 'href="' + esc(u.href) + '" target="_blank" rel="noopener noreferrer"' : 'href="#read/' + esc(x.id) + '"'} title="${esc(x.title)}"><b>${esc(Array.from(x.title)[0])}</b><div><strong>${esc(x.title)}</strong><small>${x.local ? "本机 · " : ""}${esc(u?.host || "请编辑网址")}</small></div></a><a class="manage" aria-label="管理 ${esc(x.title)}" href="#read/${esc(x.id)}">•••</a></div>`;
+              })
+              .join("")}</div>`,
+        )
+        .join("") || "<p>没有匹配的网站。可以添加网站或切换分类。</p>";
+  }
+  $("#categories").onclick = (e) => {
+    if (e.target.dataset.group === undefined) return;
+    category = ["全部", ...groups][e.target.dataset.group];
+    draw();
+  };
+  input.oninput = draw;
+  draw();
+  $("#addSite").onclick = () => {
+    popup(`<h2>添加私人网站</h2><form id="siteForm">
+    <label>网址<input name="address" required placeholder="example.com" inputmode="url"></label>
+    <label>名称<input name="title" maxlength="160" placeholder="留空使用域名"></label>
+    <label>选择或新建分类<input name="category" list="options" maxlength="200" value="${category === "全部" ? "" : esc(category)}" placeholder="未分类"></label>
+    <datalist id="options">${groups.map((g) => '<option value="' + esc(g) + '"></option>').join("")}</datalist>
+    <p class="hint">仅自己可见。请避免保存包含密码或登录令牌的链接。</p><p id="error" role="alert"></p><button class="primary">保存到云端</button></form>`);
+    $("#siteForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const form = e.target,
+        data = new FormData(form);
+      const raw = data.get("address").trim();
+      const u = siteAddress(
+        /^[a-z][\w+.-]*:/i.test(raw) && !/^([\w.-]+):\d+/.test(raw)
+          ? raw
+          : "https://" + raw,
+      );
+      const tags = data.get("category").trim() || "未分类";
+      const err = $("#error");
+      if (!u) return (err.textContent = "请填写有效的 HTTP 或 HTTPS 网址。");
+      if (tags === "全部") return (err.textContent = "请使用其他分类名称。");
+      if (sites.some((s) => siteAddress(s.body)?.href === u.href))
+        return (err.textContent = "该网址已在导航中。");
+      const btn = form.querySelector("button");
+      btn.disabled = true;
+      try {
+        await api({
+          id: crypto.randomUUID(),
+          title: data.get("title").trim() || u.host,
+          body: u.href,
+          kind: "书签",
+          tags,
+          published: false,
+        });
+        const fresh = await api();
+        if (!key) return;
+        cloud = fresh;
+        if (form.isConnected && location.hash === "#links") {
+          dialog.close();
+          navigation(tags);
+        }
+      } catch (ex) {
+        err.textContent = ex.message;
+        btn.disabled = false;
+      }
+    };
+  };
+}
 function render() {
   dialog.close();
   $("#popup").replaceChildren();
@@ -519,7 +631,15 @@ function render() {
   const x = [...cloud, ...local].find((v) => v.id === id);
   if (route === "home") $("#recent").innerHTML = rows(publicRows().slice(0, 3));
   else if (route === "garden" || route === "desk") listing(route === "desk");
-  else if (route === "tools")
+  else if (route === "links") {
+    if (key) navigation();
+    else {
+      page.innerHTML =
+        '<article><h2>私人导航</h2><p>登录工作台后，按分类浏览、搜索或添加网站。</p><p class="hint" id="state"></p><button class="primary" id="login">登录并打开导航</button></article>';
+      $("#state").textContent = status;
+      $("#login").onclick = toggleLogin;
+    }
+  } else if (route === "tools")
     page.innerHTML =
       '<h2>工具箱</h2><div class="tools">' +
       tools.map(button).join("") +

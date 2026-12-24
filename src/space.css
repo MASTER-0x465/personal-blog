@@ -420,3 +420,90 @@ dialog {
   text-align: left;
   overflow-wrap: anywhere;
 }
+.navigator .row {
+  gap: 8px;
+}
+#findSite {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+#categories button {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.siteGrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+}
+.siteCard,
+.siteCard > a:first-child {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.siteCard {
+  background: #f8f8f6;
+  border-radius: 14px;
+  border: 1px solid #eee;
+}
+.siteCard:hover {
+  border-color: #ff996a;
+}
+.siteCard > a:first-child {
+  flex: 1;
+  padding: 15px 0 15px 12px;
+  gap: 10px;
+}
+.siteCard b {
+  flex: none;
+  background: #ffe8db;
+  color: #a7441c;
+  width: 34px;
+  line-height: 34px;
+  border-radius: 10px;
+  text-align: center;
+}
+.siteCard:nth-child(3n + 2) b {
+  background: #e3efe9;
+  color: #285f4b;
+}
+.siteCard:nth-child(3n) b {
+  background: #ece8fa;
+  color: #604395;
+}
+.siteCard div {
+  min-width: 0;
+}
+.siteCard strong,
+.siteCard small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.siteCard small {
+  color: #666;
+  margin-top: 4px;
+}
+.manage {
+  padding: 16px 10px;
+  color: #767676;
+}
+#sites h3 {
+  margin: 24px 0 10px;
+}
+@media (max-width: 480px) {
+  .navigator {
+    padding: 14px;
+  }
+  #findSite {
+    padding: 10px;
+    font-size: 13px;
+  }
+  #addSite {
+    padding: 10px;
+    font-size: 14px;
+  }
+}

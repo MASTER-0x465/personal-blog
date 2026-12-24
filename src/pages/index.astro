@@ -7,7 +7,7 @@ const archive=(await getCollection('blog')).map(({id,data})=>({id,title:data.tit
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>MASTER SPACE · 开发与生活</title><link rel="icon" href="/mark.svg"/></head>
 <body>
 <header><a href="#home" class="logo"><img src="/mark.svg" width="33"/>MASTER<span>SPACE</span></a>
-<nav><a href="#home">首页</a><a href="#garden">数字花园</a><a href="#tools">工具箱</a><a href="#desk">工作台</a></nav>
+<nav><a href="#home">首页</a><a href="#garden">数字花园</a><a href="#tools">工具箱</a><a href="#links">导航</a><a href="#desk">工作台</a></nav>
 <button id="search"><i data-lucide="search"></i><kbd>Ctrl K</kbd></button></header>
 <main data-archive={JSON.stringify(archive)}>
 <section id="home">
@@ -26,3 +26,4 @@ const archive=(await getCollection('blog')).map(({id,data})=>({id,title:data.tit
 <footer><small>© {new Date().getFullYear()} MASTER &nbsp; / &nbsp; MASTERWN.COM</small><a href="/blog">博客归档</a><a href="/rss.xml">RSS ↗</a><time></time></footer>
 <dialog><button id="close">×</button><div id="popup"></div></dialog>
 <script src="../space.js"></script></body></html>
+
