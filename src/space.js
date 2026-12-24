@@ -417,6 +417,7 @@ function edit(x = {}) {
       tags: $("#tags").value,
       body: $("textarea").value,
       kind: select.value,
+      favorite: select.value === "书签" && !!x.favorite,
       published: !!$("#publish")?.checked,
     };
     if (v.published && !confirm("确认向所有访客公开这条内容？")) return;
@@ -561,7 +562,7 @@ function navigation(category = "全部", query = "") {
   if (!groups.includes(category)) category = "全部";
   page.innerHTML = `<article class="navigator"><h2>私人导航 <a href="#desk">工作台 ↗</a></h2>
   <div class="row"><input type="search" id="findSite" placeholder="搜索名称、域名或分类" aria-label="搜索网站"><button class="primary" id="addSite">＋ 添加网站</button></div>
-  <div class="row" id="categories"></div><div id="sites"></div></article>`;
+  <div class="row" id="categories"></div><span id="starStatus" role="status"></span><div id="sites"></div></article>`;
   const input = $("#findSite");
   input.value = query;
   function draw() {
@@ -579,23 +580,79 @@ function navigation(category = "全部", query = "") {
           `<button class="${category === g ? "chosen" : ""}" data-group="${i}">${esc(g)} · ${xs.length}</button>`,
       )
       .join("");
+    const favorites = matches.filter((x) => x.favorite);
+    const sections =
+      category === "全部"
+        ? [["★ 我的收藏", favorites], ...grouped]
+        : grouped
+            .filter(([g]) => g === category)
+            .map(([g, xs]) => [
+              g,
+              xs.sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)),
+            ]);
     $("#sites").innerHTML =
-      grouped
-        .filter(
-          ([g, xs]) => xs.length && (category === "全部" || category === g),
-        )
+      sections
+        .filter(([, xs]) => xs.length)
         .map(
           ([g, xs]) =>
             `<h3>${esc(g)}</h3><div class="siteGrid">${xs
               .map((x) => {
                 const u = siteAddress(x.body);
-                return `<div class="siteCard"><a ${u ? 'href="' + esc(u.href) + '" target="_blank" rel="noopener noreferrer"' : 'href="#read/' + esc(x.id) + '"'} title="${esc(x.title)}"><b>${esc(Array.from(x.title)[0])}</b><div><strong>${esc(x.title)}</strong><small>${x.local ? "本机 · " : ""}${esc(u?.host || "请编辑网址")}</small></div></a><a class="manage" aria-label="管理 ${esc(x.title)}" href="#read/${esc(x.id)}">•••</a></div>`;
+                return `<div class="siteCard"><a ${u ? 'href="' + esc(u.href) + '" target="_blank" rel="noopener noreferrer"' : 'href="#read/' + esc(x.id) + '"'} title="${esc(x.title)}"><b>${esc(Array.from(x.title)[0])}</b><div><strong>${esc(x.title)}</strong><small>${x.local ? "本机 · " : ""}${esc(u?.host || "请编辑网址")}</small></div></a><button class="star" data-id="${esc(x.id)}" aria-pressed="${!!x.favorite}" aria-label="收藏 ${esc(x.title)}" title="${x.favorite ? "取消收藏" : "收藏到顶部"}">${x.favorite ? "★" : "☆"}</button><a class="manage" aria-label="管理 ${esc(x.title)}" href="#read/${esc(x.id)}">•••</a></div>`;
               })
               .join("")}</div>`,
         )
         .join("") || "<p>没有匹配的网站。可以添加网站或切换分类。</p>";
     showSiteIcons($("#sites"));
   }
+  const panel = $("#sites");
+  const pending = new Set();
+  panel.onclick = async (e) => {
+    const button = e.target.closest(".star");
+    if (!button) return;
+    const x = sites.find((s) => s.id === button.dataset.id);
+    if (!x || pending.has(x.id)) return;
+    pending.add(x.id);
+    button.disabled = true;
+    const status = $("#starStatus");
+    const next = { ...x, favorite: !x.favorite };
+    try {
+      if (x.local) {
+        saveLocal(local.map((item) => (item.id === x.id ? next : item)));
+      } else {
+        const result = await api(next);
+        if (!result.updated) throw Error("请刷新页面后重试");
+        next.updated = result.updated;
+      }
+      Object.assign(x, next);
+      if (!panel.isConnected) return;
+      const anchor = button.closest(".siteCard");
+      const top = anchor.getBoundingClientRect().top;
+      const last =
+        button ===
+        Array.from(panel.querySelectorAll(".star"))
+          .filter((b) => b.dataset.id === x.id)
+          .at(-1);
+      draw();
+      const replacement = Array.from(panel.querySelectorAll(".star"))
+        .filter((b) => b.dataset.id === x.id)
+        .at(-1);
+      if (last && category === "全部" && replacement) {
+        window.scrollBy(
+          0,
+          replacement.closest(".siteCard").getBoundingClientRect().top - top,
+        );
+      }
+      status.textContent = next.favorite
+        ? "已收藏，可在全部分类顶部查看"
+        : "已取消收藏，网站仍保留在原分类";
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      pending.delete(x.id);
+      button.disabled = false;
+    }
+  };
   $("#categories").onclick = (e) => {
     if (e.target.dataset.group === undefined) return;
     category = ["全部", ...groups][e.target.dataset.group];

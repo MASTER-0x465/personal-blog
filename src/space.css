@@ -567,3 +567,36 @@ body.wide-nav {
     padding: 12px;
   }
 }
+.siteCard .star {
+  padding: 0;
+  width: 30px;
+  height: 38px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: #797976;
+  font: 22px/1 system-ui;
+}
+.siteCard .star[aria-pressed="true"],
+.siteCard .star:hover {
+  color: #d77a09;
+}
+.siteCard .star:disabled {
+  opacity: 0.5;
+}
+#starStatus {
+  display: block;
+  min-height: 21px;
+  font-size: 13px;
+  color: #666;
+}
+#sites h3:first-child {
+  margin-top: 6px;
+}
+@media (max-width: 760px) {
+  .siteCard .star {
+    position: absolute;
+    right: 40px;
+    top: 6px;
+  }
+}

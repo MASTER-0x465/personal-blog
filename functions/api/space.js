@@ -79,7 +79,7 @@ export async function onRequest({ request, env }) {
   }
   if (request.headers.get("Content-Type") !== "application/json")
     return reply({}, 415);
-  const { id, title, body, tags, kind, published, updated } =
+  const { id, title, body, tags, kind, published, updated, favorite } =
     await request.json();
   if (!/^[a-f0-9-]{36}$/.test(id)) return reply({}, 400);
   if (request.method === "DELETE") {
@@ -108,19 +108,21 @@ export async function onRequest({ request, env }) {
     tags,
     kind,
     published: visible,
+    ...(kind === "书签" && { favorite: favorite === true }),
   });
+  const timestamp = Date.now();
   const result = updated
     ? await db
         .prepare(
           "UPDATE entries SET data=?,published=?,updated=? WHERE id=? AND updated=?",
         )
-        .bind(row, +visible, Date.now(), id, updated)
+        .bind(row, +visible, timestamp, id, updated)
         .run()
     : await db
         .prepare("INSERT OR IGNORE INTO entries VALUES(?,?,?,?)")
-        .bind(id, row, +visible, Date.now())
+        .bind(id, row, +visible, timestamp)
         .run();
   return result.meta.changes
-    ? reply({})
+    ? reply({ updated: timestamp })
     : reply({ error: "记录已变更，请先复制草稿再刷新" }, 409);
 }
