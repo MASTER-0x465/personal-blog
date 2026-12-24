@@ -384,3 +384,39 @@ dialog {
     gap: 8px;
   }
 }
+.tool-guide {
+  background: #f7f6f2;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #454540;
+  margin-bottom: 10px;
+}
+.example {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  justify-content: space-between;
+}
+.example code {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  color: #894120;
+}
+.example button {
+  flex: none;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+#copy:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#result {
+  text-align: center;
+}
+#result pre {
+  text-align: left;
+  overflow-wrap: anywhere;
+}

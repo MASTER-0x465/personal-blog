@@ -109,36 +109,107 @@ const tools = [
   ["UUID", "hash", () => crypto.randomUUID()],
 ];
 $("#quick").innerHTML = tools.slice(0, 4).map(button).join("");
+const guides = {
+  JSON: {
+    help: "把挤在一行的 JSON 排成带缩进的多行，方便查看接口返回的数据。粘贴完整内容，字段名和字符串要用双引号。",
+    example: '{"name":"MASTER","tools":["JSON","UUID"]}',
+    action: "格式化",
+  },
+  时间戳: {
+    help: "查看日志里的数字对应哪一刻。输入 10 位秒数、13 位毫秒数或日期时间，留空可查看现在。结果依次为 UTC 时间、本地时间和毫秒数。",
+    example: "1704067200",
+    action: "转换时间",
+  },
+  二维码: {
+    help: "把网址或文字变成手机能扫的二维码。输入完整网址（含 https://），生成后用手机相机扫码即可打开。复制按钮会复制图片的数据链接。",
+    example: "https://www.masterwn.com/",
+    action: "生成二维码",
+  },
+  "URL 编码": {
+    help: "把搜索词等单个参数值放进网址时，用它处理空格、中文和 & 等符号。只粘贴参数值，完整网址里的斜杠也会被编码。",
+    example: "咖啡 & 茶",
+    action: "编码",
+  },
+  "URL 解码": {
+    help: "把网址中带百分号的片段还原成文字。粘贴参数值即可，例如 %20 表示空格。加号会原样保留。",
+    example: "%E5%92%96%E5%95%A1%20%26%20%E8%8C%B6",
+    action: "解码",
+  },
+  Base64: {
+    help: "把普通文字按 UTF-8 转成 Base64 字符串，适合需要这种格式的接口。任何人都能解码，请勿用它保护密码。",
+    example: "你好",
+    action: "编码",
+  },
+  "Base64 解码": {
+    help: "把 Base64 字符串还原为 UTF-8 文字。粘贴编码后的内容即可。图片、压缩包等二进制数据可能显示为乱码。",
+    example: "5L2g5aW9",
+    action: "解码",
+  },
+  UUID: {
+    help: "为测试数据、文件或请求生成一个随机标识符（UUID v4）。打开时已生成一个，点击“重新生成”可换一个，再复制到需要的位置。",
+    action: "重新生成",
+  },
+};
 function tool(i) {
   const [name, , run] = tools[i];
-  popup(
-    "<h2>" +
-      name +
-      '</h2><textarea rows="5" placeholder="' +
-      (i === 1
-        ? "秒、毫秒或日期，留空获取当前时间"
-        : i === 7
-          ? "无需输入"
-          : "输入内容，仅在本机处理") +
-      '"></textarea><div class="row"><button class="primary" id="run">转换</button><button id="copy">复制结果</button></div><div id="result"></div>',
-  );
-  $("#run").onclick = async () => {
-    const out = $("#result");
+  const { help, example, action } = guides[name];
+  const copyLabel = name === "二维码" ? "复制图片数据链接" : "复制结果";
+  popup(`<h2>${name}</h2>
+    <div class="tool-guide" id="guide">
+      <div>${esc(help)}</div>
+      ${example ? `<div class="example"><code>${esc(example)}</code><button id="try">试用示例</button></div>` : ""}
+    </div>
+    ${example ? `<textarea rows="4" aria-label="${name}输入" aria-describedby="guide" placeholder="${name === "时间戳" ? "留空获取当前时间" : "输入内容，仅在本机处理"}"></textarea>` : ""}
+    <div class="row"><button class="primary" id="run">${action}</button><button id="copy" disabled>${copyLabel}</button></div>
+    <div id="result" aria-live="polite"></div>`);
+  const input = $("#popup textarea"),
+    copy = $("#copy"),
+    out = $("#result"),
+    start = $("#run");
+  function reset() {
+    copy.disabled = true;
+    copy.textContent = copyLabel;
+    out.replaceChildren();
+  }
+  if (input) {
+    input.oninput = reset;
+    $("#try").onclick = () => {
+      if (
+        input.value &&
+        input.value !== example &&
+        !confirm("用示例替换当前输入？")
+      )
+        return;
+      input.value = example;
+      start.click();
+    };
+  }
+  start.onclick = async () => {
+    reset();
+    const source = input?.value ?? "";
     try {
-      const v = await run($("#popup textarea").value);
+      const v = await run(source);
+      if (input && input.value !== source) return;
       out.innerHTML =
-        i === 2 ? '<img src="' + v + '"/>' : "<pre>" + esc(v) + "</pre>";
+        name === "二维码"
+          ? '<img alt="生成的二维码" src="' + v + '"/>'
+          : "<pre>" + esc(v) + "</pre>";
+      copy.disabled = false;
     } catch {
-      out.textContent = "输入无效或内容过长";
+      out.textContent = "输入无效或内容过长，请对照示例检查。";
     }
   };
-  $("#copy").onclick = async (e) => {
-    await navigator.clipboard.writeText(
-      $("#result img")?.src || $("#result").textContent,
-    );
-    e.target.textContent = "已复制";
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        out.querySelector("img")?.src || out.textContent,
+      );
+      copy.textContent = "已复制";
+    } catch {
+      copy.textContent = "复制失败，请检查剪贴板权限";
+    }
   };
-  if (i === 7 || i === 1) $("#run").click();
+  if (!input || name === "时间戳") start.click();
 }
 let night = false;
 paint($("canvas"));
