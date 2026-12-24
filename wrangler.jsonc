@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "personal-blog",
+  "main": "worker.js",
+  "compatibility_date": "2026-08-26",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "master-space",
+    "database_id": "8ae64c7e-c594-485b-8842-6951566c45ce"
+  }],
+  "observability": { "enabled": true, "redact_query_string": true }
+}
