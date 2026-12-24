@@ -9,6 +9,14 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "^5.0.0"
+    "astro": "^5.0.0",
+    "dompurify": "^3.5.2",
+    "lucide": "^1.96.0",
+    "marked": "^18.4.4",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "wrangler": "^4.177.0"
   }
 }

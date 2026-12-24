@@ -1,29 +1,28 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import PostCard from '../components/PostCard.astro';
-import { getCollection } from 'astro:content';
-
-const posts = (await getCollection('blog')).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
-const recent = posts.slice(0, 3);
+import '../space.css'
+import {getCollection} from 'astro:content'
+const archive=(await getCollection('blog')).map(({id,data})=>({id,title:data.title,body:data.description,tags:data.tags.join(' '),kind:'文章',updated:+data.pubDate,legacy:true})).sort((a,b)=>b.updated-a.updated)
 ---
-
-<Layout title="首页" description="一个后端程序员的个人博客">
-  <section class="hero">
-    <h1>你好，欢迎来到我的博客</h1>
-    <p>记录我在后端开发中的思考、踩坑和经验分享。</p>
-  </section>
-
-  <section>
-    <h2>最新文章</h2>
-    {recent.length > 0 ? (
-      <ul class="post-list">
-        {recent.map((post) => <PostCard post={post} />)}
-      </ul>
-    ) : (
-      <p>还没有文章，等作者发布第一篇吧。</p>
-    )}
-    <p><a href="/blog">查看全部文章 →</a></p>
-  </section>
-</Layout>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>MASTER SPACE · 开发与生活</title><link rel="icon" href="/mark.svg"/></head>
+<body>
+<header><a href="#home" class="logo"><img src="/mark.svg" width="33"/>MASTER<span>SPACE</span></a>
+<nav><a href="#home">首页</a><a href="#garden">数字花园</a><a href="#tools">工具箱</a><a href="#desk">工作台</a></nav>
+<button id="search"><i data-lucide="search"></i><kbd>Ctrl K</kbd></button></header>
+<main data-archive={JSON.stringify(archive)}>
+<section id="home">
+<div class="hero"><canvas aria-hidden="true"></canvas><div class="intro">
+<small><b>●</b> &nbsp; BACKEND DEVELOPER</small>
+<h1>Hi, I'm MASTER<span>.</span></h1>
+<p>写后端，也写生活。这里收集我的笔记、灵感和小工具。</p>
+<div class="row"><a class="primary" href="#garden">逛逛花园 <i data-lucide="arrow-up-right"></i></a><a href="https://github.com/MASTER-0x465">GitHub ↗</a></div></div>
+<button id="terminal" aria-label="终端">❯_</button></div>
+<div class="grid">
+<article class="latest"><h2><i data-lucide="notebook-text"></i>最近发布<a href="#garden">全部 ↗</a></h2><div id="recent"></div></article>
+<article><h2><i data-lucide="blocks"></i>常用工具<a href="#tools">更多 ↗</a></h2><div id="quick"></div></article>
+<a class="write" href="#new"><i data-lucide="square-pen"></i><strong>写点什么</strong><i data-lucide="arrow-up-right"></i></a>
+</div></section>
+<section id="page" hidden></section></main>
+<footer><small>© {new Date().getFullYear()} MASTER &nbsp; / &nbsp; MASTERWN.COM</small><a href="/blog">博客归档</a><a href="/rss.xml">RSS ↗</a><time></time></footer>
+<dialog><button id="close">×</button><div id="popup"></div></dialog>
+<script src="../space.js"></script></body></html>
